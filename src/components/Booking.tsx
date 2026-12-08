@@ -27,6 +27,7 @@ interface BookingProps {
   startLocation: string | null;
   endLocation: string | null;
   distance: number | null;
+  estimatedFare?: number;
   status: "Pending" | "Confirmed";
   onBook: () => Promise<void>; // Update onBook to return a Promise
 }
@@ -37,6 +38,7 @@ const Booking: React.FC<BookingProps> = ({
   endLocation,
   distance,
   status,
+  estimatedFare,
   onBook,
 }) => {
   const { isOpen, onOpen, onClose } = useDisclosure(); // For the confirmation popup
@@ -111,7 +113,7 @@ const Booking: React.FC<BookingProps> = ({
       <Divider my="4" />
 
       <Box>
-        <Text><b>Fare:</b> Calculated after finalization</Text>
+        <Text><b>Fare:</b> {estimatedFare == null ? "Calculated after finalization" : `Estimated Rs. ${estimatedFare.toFixed(2)}`}</Text>
         <Button colorScheme="teal" mt={4} onClick={handleBookingClick}>
           Request Booking
         </Button>
@@ -136,7 +138,7 @@ const Booking: React.FC<BookingProps> = ({
               <b>Distance:</b> {distance ? `${distance} km` : "Not calculated"}
             </Text>
             <Text>
-              <b>Fare:</b> Calculated after finalization
+              <b>Fare:</b> {estimatedFare == null ? "Calculated after finalization" : `Estimated Rs. ${estimatedFare.toFixed(2)}`}
             </Text>
           </ModalBody>
           <ModalFooter>

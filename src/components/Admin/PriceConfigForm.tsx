@@ -3,6 +3,7 @@ import { Box, Text, Input, Button, VStack, HStack, useToast } from "@chakra-ui/r
 import api from "../../services/api";
 
 const PriceConfigForm: React.FC = () => {
+    const [pricePerKm, setPricePerKm] = useState<number>(0);
     const [baseFare, setBaseFare] = useState<number>(0);
     const [waitingTimeCharge, setWaitingTimeCharge] = useState<number>(0);
     const [taxRate, setTaxRate] = useState<number>(0);
@@ -14,6 +15,7 @@ const PriceConfigForm: React.FC = () => {
             try {
                 const response = await api.get("/admin/price-config");
                 const config = response.data;
+                setPricePerKm(config.pricePerKm ?? 0);
                 setBaseFare(config.baseFare);
                 setWaitingTimeCharge(config.waitingTimeCharge);
                 setTaxRate(config.taxRate);
@@ -35,6 +37,7 @@ const PriceConfigForm: React.FC = () => {
         try {
             const priceConfig = {
                 baseFare,
+                pricePerKm,
                 waitingTimeCharge,
                 taxRate,
                 discountRate,
@@ -69,6 +72,11 @@ const PriceConfigForm: React.FC = () => {
                             value={baseFare}
                             onChange={(e) => setBaseFare(Number(e.target.value))}
                         />
+                    </Box>
+                    <Box>
+                        <Text>Price per kilometer (Rs.)</Text>
+                        <Input aria-label="Price per kilometer" type="number" min={0} value={pricePerKm}
+                            onChange={e => setPricePerKm(Number(e.target.value))} />
                     </Box>
                     <Box>
                         <Text>Waiting Time Charge</Text>

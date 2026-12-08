@@ -9,3 +9,6 @@
 - [ ] Merge after the [backend driver endpoint PR](https://github.com/dhane1210/Cab_Service/pull/6) is available.
 
 - [x] Improve registration and customer verification feedback and avoid a second request on successful signup.
+
+- [x] Use Leaflet for pickup, drop-off, and driver tracking.
+- [x] Verify map booking with the local OSRM profile. Depends on [backend PR #7](https://github.com/dhane1210/Cab_Service/pull/7).
