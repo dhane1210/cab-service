@@ -1,23 +1,11 @@
 import { useEffect, useState } from "react";
 import { Box, Button, Text } from "@chakra-ui/react";
-import { GoogleMap, Marker, useJsApiLoader } from "@react-google-maps/api";
 import axios from "axios";
 import api from "../services/api";
-import { mapsKey, Point } from "./GoogleMaps";
+import { PinMap, Point } from "./RouteMap";
 
 type Location = Point & { recordedAt: string; straightLineDistanceToPickupMeters: number | null };
 type Booking = { bookingId: number; pickupLatitude?: number | null; pickupLongitude?: number | null };
-
-function TrackingMap({ location, booking }: { location: Location; booking: Booking }) {
-  const { isLoaded } = useJsApiLoader({ googleMapsApiKey: mapsKey });
-  if (!isLoaded) return null;
-  const driver = { lat: location.latitude, lng: location.longitude };
-  return <GoogleMap mapContainerStyle={{ width: "100%", height: "250px" }} center={driver} zoom={15}>
-    <Marker position={driver} label="Driver" />
-    {booking.pickupLatitude != null && booking.pickupLongitude != null &&
-      <Marker position={{ lat: booking.pickupLatitude, lng: booking.pickupLongitude }} label="Pickup" />}
-  </GoogleMap>;
-}
 
 export default function TrackingPanel({ booking, onClose }: { booking: Booking; onClose: () => void }) {
   const [location, setLocation] = useState<Location>();
@@ -51,7 +39,8 @@ export default function TrackingPanel({ booking, onClose }: { booking: Booking; 
         {Date.now() - Date.parse(location.recordedAt) > 15000 ? " (stale)" : ""}</Text>
       {location.straightLineDistanceToPickupMeters != null &&
         <Text>Straight-line distance to pickup: {Math.round(location.straightLineDistanceToPickupMeters)} m</Text>}
-      {mapsKey && <TrackingMap location={location} booking={booking} />}
+      <PinMap driver={location} pickup={booking.pickupLatitude != null && booking.pickupLongitude != null
+        ? { latitude: booking.pickupLatitude, longitude: booking.pickupLongitude } : undefined} />
     </>}
   </Box>;
 }

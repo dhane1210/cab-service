@@ -8,7 +8,7 @@ import {
   useToast,
 } from "@chakra-ui/react";
 import Booking from "./Booking";
-import GoogleMaps from "./GoogleMaps";
+import RouteMap from "./RouteMap";
 import DriverList from "./DriverList";
 import { useAuth } from "./AuthContext"; // Import useAuth to get the logged-in customer
 import { createBooking } from "../services/bookingService"; // Import booking functions
@@ -19,13 +19,15 @@ function BookingGrid() {
   const [endLocation, setEndLocation] = useState<string | null>(null);
   const [distance, setDistance] = useState<number | null>(null);
   const [pickup, setPickup] = useState<{ latitude: number; longitude: number }>();
+  const [dropoff, setDropoff] = useState<{ latitude: number; longitude: number }>();
+  const [estimate, setEstimate] = useState<number>();
   const [submitting, setSubmitting] = useState(false);
   const { user } = useAuth();
   const toast = useToast();
 
   const onLocationChange = useCallback((start: string, end: string, distance: number | null,
-    point?: { latitude: number; longitude: number }) => {
-    setStartLocation(start); setEndLocation(end); setDistance(distance); setPickup(point);
+    point?: { latitude: number; longitude: number }, destination?: { latitude: number; longitude: number }, fare?: number) => {
+    setStartLocation(start); setEndLocation(end); setDistance(distance); setPickup(point); setDropoff(destination); setEstimate(fare);
   }, []);
 
   const handleBooking = async () => {
@@ -38,7 +40,7 @@ function BookingGrid() {
     setSubmitting(true);
     try {
       await createBooking({ driverId: selectedDriver, startLocation, endLocation, distance,
-        pickupLatitude: pickup?.latitude, pickupLongitude: pickup?.longitude });
+        pickupLatitude: pickup?.latitude, pickupLongitude: pickup?.longitude, dropoffLatitude: dropoff?.latitude, dropoffLongitude: dropoff?.longitude });
       toast({ title: "Booking requested", status: "success" });
     } catch (error) {
       toast({ title: "Could not request the booking. Check driver availability and try again.", status: "error" });
@@ -71,6 +73,7 @@ function BookingGrid() {
             startLocation={startLocation}
             endLocation={endLocation}
             distance={distance}
+            estimatedFare={estimate}
             status={"Pending"}
             onBook={handleBooking} // Pass the booking handler
           />
@@ -101,7 +104,7 @@ function BookingGrid() {
           <Heading as="h3" size="lg" mb="5" textAlign="center" color="teal.700">
             Select the Destination
           </Heading>
-          <GoogleMaps
+          <RouteMap
             onLocationChange={onLocationChange}
           />
         </Box>

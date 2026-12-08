@@ -7,6 +7,8 @@ export interface BookingRequest {
   distance: number;
   pickupLatitude?: number;
   pickupLongitude?: number;
+  dropoffLatitude?: number;
+  dropoffLongitude?: number;
 }
 
 export const createBooking = (booking: BookingRequest) => api.post("/customer/add-booking", booking);
