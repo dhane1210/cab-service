@@ -12,3 +12,5 @@
 
 - [x] Use Leaflet for pickup, drop-off, and driver tracking.
 - [x] Verify map booking with the local OSRM profile. Depends on [backend PR #7](https://github.com/dhane1210/Cab_Service/pull/7).
+
+- [x] Add local place suggestions, route reset and retry, and responsive booking panels.

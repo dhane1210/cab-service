@@ -1,5 +1,7 @@
 // AuthContext.tsx
 import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
+import { useToast } from "@chakra-ui/react";
+import axios from "axios";
 import api from "../services/api";
 import { useNavigate } from "react-router-dom"; // Import useNavigate
 
@@ -31,6 +33,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
   const [user, setUser] = useState<User | null>(null);
+  const toast = useToast();
   const navigate = useNavigate(); // Initialize useNavigate at the top level
   const [loading, setLoading] = useState(true);
 
@@ -48,21 +51,28 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
   useEffect(() => {
     const token = localStorage.getItem("token");
     let active = true;
-    window.addEventListener("cab-session-expired", clearSession);
+    const expire = () => {
+      clearSession();
+      if (!toast.isActive("expired-session")) toast({ id: "expired-session", title: "Session expired. Please sign in again.", status: "warning" });
+    };
+    window.addEventListener("cab-session-expired", expire);
     if (token) {
       restore(token).then(account => {
         if (active) setUser(account);
-      }).catch(() => {
-        if (active) clearSession();
+      }).catch(error => {
+        if (!active) return;
+        if (axios.isAxiosError(error) && error.response?.status === 401) clearSession();
+        else toast({ title: "Could not restore your session. Refresh when the backend is reachable.", status: "warning" });
+
       }).finally(() => {
         if (active) setLoading(false);
       });
     } else setLoading(false);
     return () => {
       active = false;
-      window.removeEventListener("cab-session-expired", clearSession);
+      window.removeEventListener("cab-session-expired", expire);
     };
-  }, [clearSession, restore]);
+  }, [clearSession, restore, toast]);
 
   const signIn = async (path: string, fields: Record<string, string>) => {
     const { data } = await api.post(path, fields);

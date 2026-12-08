@@ -9,6 +9,7 @@ import {
 } from "@chakra-ui/react";
 import Booking from "./Booking";
 import RouteMap from "./RouteMap";
+import { apiMessage } from "../services/api";
 import DriverList from "./DriverList";
 import { useAuth } from "./AuthContext"; // Import useAuth to get the logged-in customer
 import { createBooking } from "../services/bookingService"; // Import booking functions
@@ -43,7 +44,7 @@ function BookingGrid() {
         pickupLatitude: pickup?.latitude, pickupLongitude: pickup?.longitude, dropoffLatitude: dropoff?.latitude, dropoffLongitude: dropoff?.longitude });
       toast({ title: "Booking requested", status: "success" });
     } catch (error) {
-      toast({ title: "Could not request the booking. Check driver availability and try again.", status: "error" });
+      toast({ title: apiMessage(error, "Booking failed. Check your connection and try again."), status: "error" });
       throw error;
     } finally {
       setSubmitting(false);
@@ -52,18 +53,20 @@ function BookingGrid() {
 
   return (
     <Grid
-      templateColumns={{ base: "1fr", md: "1fr 1fr", lg: "1fr 1fr 2fr" }}
+      templateColumns={{ base: "minmax(0, 1fr)", lg: "minmax(0, 2fr) minmax(0, 1fr)" }}
+      templateAreas={{ base: '"route" "drivers" "summary"', lg: '"route drivers" "route summary"' }}
+      w="full" maxW="1400px" alignItems="start"
       gap={4}
       padding={5}
       background="rgba(255, 255, 255, 0)"
       marginTop={24}
     >
-      <GridItem>
+      <GridItem area="summary" minW={0}>
         <Box
           borderRadius="md"
           boxShadow="lg"
           padding={4}
-          bgGradient="linear(to-t, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.6))"
+          bg="whiteAlpha.950"
         >
           <Heading as="h3" size="lg" mb="5" textAlign="center" color="teal.700">
             Booking Summary
@@ -80,11 +83,11 @@ function BookingGrid() {
         </Box>
       </GridItem>
 
-      <GridItem>
+      <GridItem area="drivers" minW={0}>
         <Box
           mx="auto"
           p="5"
-          bgGradient="linear(to-t, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.6))"
+          bg="whiteAlpha.950"
           borderRadius="lg"
         >
           <Heading as="h3" size="lg" mb="5" textAlign="center" color="teal.700">
@@ -94,12 +97,12 @@ function BookingGrid() {
         </Box>
       </GridItem>
 
-      <GridItem>
+      <GridItem area="route" minW={0}>
         <Box
           borderRadius="md"
           boxShadow="lg"
           padding={4}
-          bgGradient="linear(to-t, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.6))"
+          bg="whiteAlpha.950"
         >
           <Heading as="h3" size="lg" mb="5" textAlign="center" color="teal.700">
             Select the Destination

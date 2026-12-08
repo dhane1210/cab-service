@@ -119,7 +119,7 @@ const RegisterPopup: React.FC<RegisterPopupProps> = ({ isOpen, onClose }) => {
           <FormControl mt={4}>
             <FormLabel>Address</FormLabel>
             <Input
-              name="address"
+              name="address" maxLength={255}
               value={formData.address}
               onChange={handleChange}
             />
@@ -128,7 +128,7 @@ const RegisterPopup: React.FC<RegisterPopupProps> = ({ isOpen, onClose }) => {
           <FormControl mt={4}>
             <FormLabel>Phone</FormLabel>
             <Input
-              name="phone"
+              name="phone" maxLength={255}
               value={formData.phone}
               onChange={handleChange}
             />
@@ -137,7 +137,7 @@ const RegisterPopup: React.FC<RegisterPopupProps> = ({ isOpen, onClose }) => {
           <FormControl mt={4}>
             <FormLabel>NIC</FormLabel>
             <Input
-              name="nic"
+              name="nic" maxLength={255}
               value={formData.nic}
               onChange={handleChange}
             />
