@@ -66,7 +66,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const signIn = async (path: string, fields: Record<string, string>) => {
     const { data } = await api.post(path, fields);
-    const account = await restore(data.token);
+    const account = path === "/user/add-user"
+      ? { id: Number(data.id), role: data.role, username: data.username, token: data.token }
+      : await restore(data.token);
     localStorage.setItem("token", data.token);
     setUser(account);
     navigate(account.role === "ADMIN" ? "/admin" : account.role === "DRIVER" ? "/driver" : "/");

@@ -7,3 +7,5 @@
 - [ ] Confirm the GitHub Actions build on the integration PR.
 - [x] Check the desktop workflow and mobile home rendering.
 - [ ] Merge after the [backend driver endpoint PR](https://github.com/dhane1210/Cab_Service/pull/6) is available.
+
+- [x] Improve registration and customer verification feedback and avoid a second request on successful signup.

@@ -11,6 +11,7 @@ export default function DriverDashboard() {
   const driverId = useAuth().user?.driverId;
   const [trip, setTrip] = useState<Trip>();
   const [sharingTrip, setSharingTrip] = useState<number>();
+  const [verifying, setVerifying] = useState(false);
   const [message, setMessage] = useState("");
   const tripId = trip?.bookingId;
   const sharing = tripId !== undefined && sharingTrip === tripId;
@@ -51,11 +52,18 @@ export default function DriverDashboard() {
     return () => { controller.abort(); navigator.geolocation.clearWatch(watch); };
   }, [sharing, tripId]);
   const verify = async () => {
-    if (!trip) return;
+    if (!trip || verifying) return;
+    setVerifying(true);
     try {
       await api.post("/driver/verify-customer", null, { params: { driverId, customerId: trip.customer.customerId } });
-      setTrip({ ...trip, status: "VERIFIED" }); setMessage("Customer verified.");
-    } catch { setMessage("Could not verify the customer."); }
+      setTrip(current => current?.bookingId === trip.bookingId ? { ...current, status: "VERIFIED" } : current);
+      setMessage("Customer verified.");
+    } catch (error) {
+      const detail = axios.isAxiosError(error) ? error.response?.data : undefined;
+      setMessage(typeof detail === "string" && detail ? detail : "Could not verify the customer. Try again.");
+    } finally {
+      setVerifying(false);
+    }
   };
   return <Box p={6} borderRadius="lg" boxShadow="lg" bg="white">
     <VStack align="stretch">
@@ -63,7 +71,7 @@ export default function DriverDashboard() {
       {!driverId && <Text>No driver is linked to this account.</Text>}
       {trip && <>
         <Text>{trip.startLocation} → {trip.endLocation}</Text>
-        {trip.status === "ACCEPTED" && <Button colorScheme="teal" onClick={verify}>Verify Customer</Button>}
+        {trip.status === "ACCEPTED" && <Button colorScheme="teal" onClick={verify} isLoading={verifying}>Verify Customer</Button>}
         <Button colorScheme="teal" onClick={() => setSharingTrip(sharing ? undefined : tripId)}>
           {sharing ? "Stop Sharing Location" : "Start Sharing Location"}
         </Button>
