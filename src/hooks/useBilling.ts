@@ -14,26 +14,6 @@ const useBilling = () => {
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
-  const updateBill = useCallback(async (bill: Bill) => {
-    setLoading(true);
-    setError(null);
-  
-    try {
-      const token = localStorage.getItem("token");
-      const response = await api.put(`/admin/bill/update/${bill.bookingId}`, bill, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-      return response.data;
-    } catch (error) {
-      setError("Failed to update bill.");
-      throw error;
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
   const fetchBillByBookingId = useCallback(async (bookingId: number) => {
     setLoading(true);
     setError(null);
@@ -55,7 +35,6 @@ const useBilling = () => {
   }, []);
 
   return {
-    updateBill,
     fetchBillByBookingId,
     loading,
     error,

@@ -15,7 +15,7 @@ const AdminDashboard = () => {
 
   if (!user || user.role !== "ADMIN") {
     console.log("User does not have permission to access this page"); // Log the permission check
-    return "You do not have permission to access this page";
+    return <p>You do not have permission to access this page</p>;
   }
 
   console.log("Rendering AdminDashboard"); // Log the rendering

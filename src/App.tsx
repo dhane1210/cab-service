@@ -1,3 +1,4 @@
+import DriverDashboard from "./components/DriverDashboard";
 import { Grid, GridItem } from "@chakra-ui/react";
 import { BrowserRouter as Router, Route, Routes, Navigate } from "react-router-dom";
 import NavBar from "./components/NavBar";
@@ -60,6 +61,7 @@ function App() {
                 }
               />
 
+              <Route path="/driver" element={<ProtectedRoute role="DRIVER"><DriverDashboard /></ProtectedRoute>} />
               {/* Fallback route */}
               <Route path="*" element={<Navigate to="/" />} />
             </Routes>

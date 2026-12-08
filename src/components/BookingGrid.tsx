@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useCallback } from "react";
 import {
   Grid,
   GridItem,
@@ -11,97 +11,42 @@ import Booking from "./Booking";
 import GoogleMaps from "./GoogleMaps";
 import DriverList from "./DriverList";
 import { useAuth } from "./AuthContext"; // Import useAuth to get the logged-in customer
-import { calculateFare, createBooking } from "../services/bookingService"; // Import booking functions
-import api from "../services/api"; // Import API service
-
-interface PriceConfig {
-  baseFare: number; // Base fare per km
-  discountRate: number; // Discount rate in percentage
-  taxRate: number; // Tax rate in percentage
-  waitingTimeCharge: number; // Charge per minute of waiting time
-}
+import { createBooking } from "../services/bookingService"; // Import booking functions
 
 function BookingGrid() {
   const [selectedDriver, setSelectedDriver] = useState<number | null>(null);
   const [startLocation, setStartLocation] = useState<string | null>(null);
   const [endLocation, setEndLocation] = useState<string | null>(null);
   const [distance, setDistance] = useState<number | null>(null);
-  const [priceConfig, setPriceConfig] = useState<PriceConfig | null>(null); // State to store price config
-  const { user } = useAuth(); // Get the logged-in customer from AuthContext
+  const [pickup, setPickup] = useState<{ latitude: number; longitude: number }>();
+  const [submitting, setSubmitting] = useState(false);
+  const { user } = useAuth();
   const toast = useToast();
 
-  // Fetch price config when the component mounts
-  useEffect(() => {
-    const fetchPriceConfig = async () => {
-      try {
-        const response = await api.get("/admin/price-config");
-        setPriceConfig(response.data);
-      } catch (error) {
-        toast({
-          title: "Failed to fetch price configuration",
-          description: "Please try again later.",
-          status: "error",
-          duration: 3000,
-          isClosable: true,
-        });
-      }
-    };
-
-    fetchPriceConfig();
-  }, [toast]);
+  const onLocationChange = useCallback((start: string, end: string, distance: number | null,
+    point?: { latitude: number; longitude: number }) => {
+    setStartLocation(start); setEndLocation(end); setDistance(distance); setPickup(point);
+  }, []);
 
   const handleBooking = async () => {
-    if (!selectedDriver || !startLocation || !endLocation || !distance || !user || !priceConfig) {
-      toast({
-        title: "Error",
-        description: "Please fill all the fields and select a driver.",
-        status: "error",
-        duration: 3000,
-        isClosable: true,
-      });
-      return;
+    if (submitting) return;
+    if (user?.role !== "CUSTOMER" || !selectedDriver || !startLocation?.trim() || !endLocation?.trim() ||
+        distance == null || !Number.isFinite(distance) || distance <= 0) {
+      toast({ title: "Sign in as a customer and complete the trip and driver selection.", status: "error" });
+      throw new Error("Incomplete booking");
     }
-
+    setSubmitting(true);
     try {
-      // Calculate fare using price config values
-      const baseFare = distance * priceConfig.baseFare;
-      const discount = baseFare * (priceConfig.discountRate / 100);
-      const taxes = baseFare * (priceConfig.taxRate / 100);
-      const totalAmount = baseFare - discount + taxes;
-
-      const bookingData = {
-        driverId: selectedDriver,
-        customerId: user.id,
-        startLocation,
-        endLocation,
-        distance,
-        fare: totalAmount, // Use the calculated total amount as fare
-      };
-
-      const response = await createBooking(bookingData); // Send booking request
-      toast({
-        title: "Booking Successful",
-        description: `Booking created successfully. Response: ${JSON.stringify(response)}`,
-        status: "success",
-        duration: 3000,
-        isClosable: true,
-      });
+      await createBooking({ driverId: selectedDriver, startLocation, endLocation, distance,
+        pickupLatitude: pickup?.latitude, pickupLongitude: pickup?.longitude });
+      toast({ title: "Booking requested", status: "success" });
     } catch (error) {
-      toast({
-        title: "Booking Failed",
-        description: "Something went wrong. Please try again.",
-        status: "error",
-        duration: 3000,
-        isClosable: true,
-      });
+      toast({ title: "Could not request the booking. Check driver availability and try again.", status: "error" });
+      throw error;
+    } finally {
+      setSubmitting(false);
     }
   };
-
-  // Calculate fare, discount, taxes, and total amount dynamically
-  const baseFare = distance && priceConfig ? distance * priceConfig.baseFare : 0;
-  const discount = baseFare * (priceConfig?.discountRate || 0) / 100;
-  const taxes = baseFare * (priceConfig?.taxRate || 0) / 100;
-  const totalAmount = baseFare - discount + taxes;
 
   return (
     <Grid
@@ -126,10 +71,6 @@ function BookingGrid() {
             startLocation={startLocation}
             endLocation={endLocation}
             distance={distance}
-            baseFare={baseFare} // Pass calculated base fare
-            discount={discount} // Pass calculated discount
-            taxes={taxes} // Pass calculated taxes
-            waitingTime={0} // Pass waiting time (if applicable)
             status={"Pending"}
             onBook={handleBooking} // Pass the booking handler
           />
@@ -161,11 +102,7 @@ function BookingGrid() {
             Select the Destination
           </Heading>
           <GoogleMaps
-            onLocationChange={(start, end, dist) => {
-              setStartLocation(start);
-              setEndLocation(end);
-              setDistance(parseFloat(dist)); // Convert distance to a number
-            }}
+            onLocationChange={onLocationChange}
           />
         </Box>
       </GridItem>

@@ -8,7 +8,7 @@ const BillingArea = () => {
   const { bookings, fetchAllBookings } = useBookings();
 
   useEffect(() => {
-    fetchAllBookings();
+    void fetchAllBookings().catch(() => undefined);
   }, [fetchAllBookings]);
 
   return (
@@ -18,7 +18,7 @@ const BillingArea = () => {
       </Heading>
       <PriceConfigForm />
       <VStack spacing={4} align="stretch">
-        {bookings.map((booking) => (
+        {bookings.filter(booking => booking.status === "FINALIZED").map((booking) => (
           <BillingCustomer
             key={booking.bookingId}
             bookingId={booking.bookingId}

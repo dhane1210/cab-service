@@ -14,7 +14,7 @@ const BillingCustomer: React.FC<BillingCustomerProps> = ({ bookingId, customerNa
   const [taxes, setTaxes] = useState<number>(0);
   const [discount, setDiscount] = useState<number>(0);
   const [totalAmount, setTotalAmount] = useState<number>(0);
-  const { updateBill, fetchBillByBookingId, loading, error } = useBilling();
+  const { fetchBillByBookingId, loading, error } = useBilling();
   const toast = useToast();
 
   // Fetch bill details when the component mounts
@@ -42,39 +42,6 @@ const BillingCustomer: React.FC<BillingCustomerProps> = ({ bookingId, customerNa
     fetchBill();
   }, [bookingId, fetchBillByBookingId, toast]);
 
-  // Calculate total amount whenever billing details change
-  useEffect(() => {
-    const total = baseFare + waitingTimeCharge + taxes - discount;
-    setTotalAmount(total);
-  }, [baseFare, waitingTimeCharge, taxes, discount]);
-
-  const handleUpdateBill = async () => {
-    try {
-      const bill = {
-        bookingId,
-        baseFare,
-        waitingTimeCharge,
-        taxes,
-        discount,
-        totalAmount,
-      };
-      await updateBill(bill);
-      toast({
-        title: "Bill updated successfully.",
-        status: "success",
-        duration: 3000,
-        isClosable: true,
-      });
-    } catch (error) {
-      toast({
-        title: "Failed to update bill.",
-        status: "error",
-        duration: 3000,
-        isClosable: true,
-      });
-    }
-  };
-
   return (
     <Box borderWidth="1px" borderRadius="lg" p={4} mb={4}>
       <VStack align="start" spacing={3}>
@@ -85,7 +52,7 @@ const BillingCustomer: React.FC<BillingCustomerProps> = ({ bookingId, customerNa
         <HStack spacing={4}>
           <Box>
             <Text>Base Fare</Text>
-            <Input
+            <Input isReadOnly
               type="number"
               value={baseFare}
               onChange={(e) => setBaseFare(Number(e.target.value))}
@@ -93,7 +60,7 @@ const BillingCustomer: React.FC<BillingCustomerProps> = ({ bookingId, customerNa
           </Box>
           <Box>
             <Text>Waiting Time Charge</Text>
-            <Input
+            <Input isReadOnly
               type="number"
               value={waitingTimeCharge}
               onChange={(e) => setWaitingTimeCharge(Number(e.target.value))}
@@ -101,7 +68,7 @@ const BillingCustomer: React.FC<BillingCustomerProps> = ({ bookingId, customerNa
           </Box>
           <Box>
             <Text>Taxes</Text>
-            <Input
+            <Input isReadOnly
               type="number"
               value={taxes}
               onChange={(e) => setTaxes(Number(e.target.value))}
@@ -109,7 +76,7 @@ const BillingCustomer: React.FC<BillingCustomerProps> = ({ bookingId, customerNa
           </Box>
           <Box>
             <Text>Discount</Text>
-            <Input
+            <Input isReadOnly
               type="number"
               value={discount}
               onChange={(e) => setDiscount(Number(e.target.value))}
@@ -119,14 +86,7 @@ const BillingCustomer: React.FC<BillingCustomerProps> = ({ bookingId, customerNa
 
         <Text fontWeight="bold">Total Amount: ${totalAmount.toFixed(2)}</Text>
 
-        <Button
-          colorScheme="blue"
-          onClick={handleUpdateBill}
-          isLoading={loading}
-          isDisabled={loading}
-        >
-          Update Bill
-        </Button>
+
 
         {error && <Text color="red.500">{error}</Text>}
       </VStack>

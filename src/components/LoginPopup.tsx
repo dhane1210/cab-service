@@ -49,14 +49,6 @@ const LoginPopup: React.FC<LoginPopupProps> = ({ isOpen, onClose, onOpenRegister
         isClosable: true,
       });
 
-      // Redirect to admin dashboard if the user is an admin
-      const user = JSON.parse(localStorage.getItem("user") || "{}");
-      if (user.role === "ADMIN") {
-        navigate("/admin");
-      } else {
-        navigate("/");
-      }
-
       onClose(); // Close the modal after successful login
     } catch {
       toast({

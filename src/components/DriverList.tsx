@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Box, Spinner, Heading, Text, VStack } from "@chakra-ui/react";
-import useDrivers from "../hooks/useDrivers";
+import api from "../services/api";
+import { useAuth } from "./AuthContext";
 import DriverCard from "./DriverCard";
 
 interface Driver {
@@ -18,12 +19,24 @@ interface DriverListProps {
 }
 
 const DriverList: React.FC<DriverListProps> = ({ onDriverSelect }) => {
-  const { drivers, loading, error, fetchDriversWithAssignedCars } = useDrivers();
+  const { user } = useAuth();
+  const [drivers, setDrivers] = useState<Driver[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const customerId = user?.role === "CUSTOMER" ? user.id : undefined;
   const [selectedDriver, setSelectedDriver] = useState<number | null>(null);
 
   useEffect(() => {
-    fetchDriversWithAssignedCars();
-  }, [fetchDriversWithAssignedCars]);
+    if (!customerId) return;
+    const request = new AbortController();
+    setLoading(true);
+    setError("");
+    api.get<Driver[]>("/customer/available-drivers", { signal: request.signal })
+      .then(response => setDrivers(response.data))
+      .catch(() => { if (!request.signal.aborted) setError("Could not load available drivers."); })
+      .finally(() => { if (!request.signal.aborted) setLoading(false); });
+    return () => request.abort();
+  }, [customerId]);
 
   const handleSelectDriver = (driverId: number) => {
     const newSelection = driverId === selectedDriver ? null : driverId;
@@ -34,6 +47,7 @@ const DriverList: React.FC<DriverListProps> = ({ onDriverSelect }) => {
     }
   };
 
+  if (!customerId) return <Text>Sign in as a customer to choose a driver.</Text>;
   if (loading)
     return (
       <Box display="flex" justifyContent="center" alignItems="center" h="100vh">
@@ -51,6 +65,7 @@ const DriverList: React.FC<DriverListProps> = ({ onDriverSelect }) => {
   return (
     <Box maxH="400px" overflowY="auto" sx={{ /* scrollbar styles */ }}>
       <VStack spacing={4} align="stretch">
+        {!drivers.length && <Text>No drivers are currently available.</Text>}
         {drivers.map((driver) => (
           <DriverCard
             key={driver.driverId}

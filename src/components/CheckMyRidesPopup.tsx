@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import {
   Modal,
   ModalOverlay,
@@ -21,14 +21,17 @@ import {
 import { FaDownload, FaTrash } from "react-icons/fa";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
-import useBilling from "../hooks/useBilling"; // Import the useBilling hook
+import api from "../services/api";
+import TrackingPanel from "./TrackingPanel"; // Import the useBilling hook
 
 interface Booking {
   bookingId: number;
   startLocation: string;
   endLocation: string;
   distance: number;
-  fare: number;
+  fare: number | null;
+  pickupLatitude?: number;
+  pickupLongitude?: number;
   status: string;
 }
 
@@ -36,8 +39,8 @@ interface CheckMyRidesPopupProps {
   isOpen: boolean;
   onClose: () => void;
   bookings: Booking[];
-  onDelete: (bookingId: number) => void;
-  onDownloadBill: (bookingId: number) => Promise<void>;
+  onDelete: (bookingId: number) => Promise<void>;
+  onRefresh: () => Promise<void>;
 }
 
 const CheckMyRidesPopup: React.FC<CheckMyRidesPopupProps> = ({
@@ -45,15 +48,25 @@ const CheckMyRidesPopup: React.FC<CheckMyRidesPopupProps> = ({
   onClose,
   bookings,
   onDelete,
-  onDownloadBill,
+  onRefresh,
 }) => {
   const toast = useToast();
-  const { fetchBillByBookingId, loading, error } = useBilling();
+  const [tracking, setTracking] = useState<Booking>();
+  useEffect(() => {
+    if (!isOpen) return;
+    const timer = window.setInterval(() => void onRefresh().catch(() => undefined), 5000);
+    return () => clearInterval(timer);
+  }, [isOpen, onRefresh]);
+  const close = () => { setTracking(undefined); onClose(); };
+  const runAction = async (action: () => Promise<unknown>) => {
+    try { await action(); await onRefresh(); }
+    catch { toast({ title: "Could not update booking. Refresh and try again.", status: "error" }); }
+  };
 
   const handleDownloadBill = async (bookingId: number) => {
     try {
       // Fetch the bill details for the booking
-      const bill = await fetchBillByBookingId(bookingId);
+      const bill = (await api.get(`/customer/view-bill/${bookingId}`)).data;
 
       // Generate and download the PDF
       const doc = new jsPDF();
@@ -82,6 +95,7 @@ const CheckMyRidesPopup: React.FC<CheckMyRidesPopupProps> = ({
         head: [["Description", "Amount (Rs.)"]],
         body: [
           ["Base Fare", bill.baseFare.toFixed(2)],
+          ["Waiting Charge", bill.waitingTimeCharge.toFixed(2)],
           ["Discount", bill.discount.toFixed(2)],
           ["Taxes", bill.taxes.toFixed(2)],
           ["Total Amount", bill.totalAmount.toFixed(2)],
@@ -118,7 +132,7 @@ const CheckMyRidesPopup: React.FC<CheckMyRidesPopupProps> = ({
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose}>
+    <Modal isOpen={isOpen} onClose={close}>
       <ModalOverlay
         bg="rgba(255, 255, 255, 0.1)" // Semi-transparent white
         style={{
@@ -163,34 +177,43 @@ const CheckMyRidesPopup: React.FC<CheckMyRidesPopupProps> = ({
                     <Td>{booking.startLocation}</Td>
                     <Td>{booking.endLocation}</Td>
                     <Td>{booking.distance}</Td>
-                    <Td>{booking.fare}</Td>
+                    <Td>{booking.fare ?? "Calculated after finalization"}</Td>
                     <Td>{booking.status}</Td>
                     <Td>
                       <IconButton
                         aria-label="Download Bill"
-                        icon={<FaDownload />}
+                        icon={<>{FaDownload({})}</>}
                         onClick={() => handleDownloadBill(booking.bookingId)}
                         colorScheme="blue"
                         size="sm"
                         mr={2}
-                        isLoading={loading}
+                        isDisabled={booking.status !== "FINALIZED"}
                       />
                       <IconButton
-                        aria-label="Delete Booking"
-                        icon={<FaTrash />}
-                        onClick={() => onDelete(booking.bookingId)}
+                        aria-label="Cancel Booking"
+                        isDisabled={booking.status !== "PENDING"}
+                        icon={<>{FaTrash({})}</>}
+                        onClick={() => void runAction(() => onDelete(booking.bookingId))}
                         colorScheme="red"
                         size="sm"
                       />
+                      {booking.status === "VERIFIED" && <Button size="sm" colorScheme="teal"
+                        onClick={() => void runAction(() => api.put(`/customer/finalize-booking/${booking.bookingId}`))}>
+                        Finalize
+                      </Button>}
+                      {["ACCEPTED", "VERIFIED"].includes(booking.status) && <Button size="sm"
+                        colorScheme="teal" onClick={() => setTracking(booking)}>Track</Button>}
                     </Td>
                   </Tr>
                 ))}
               </Tbody>
             </Table>
           </Box>
+          {isOpen && tracking && <TrackingPanel key={tracking.bookingId} booking={tracking}
+            onClose={() => setTracking(undefined)} />}
         </ModalBody>
         <ModalFooter>
-          <Button colorScheme="teal" onClick={onClose} size={{ base: "sm", md: "lg" }} borderRadius="full">
+          <Button colorScheme="teal" onClick={close} size={{ base: "sm", md: "lg" }} borderRadius="full">
             Close
           </Button>
         </ModalFooter>
