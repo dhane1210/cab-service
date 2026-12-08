@@ -1,6 +1,5 @@
 import React from "react";
 import { Box, HStack, Text, Badge } from "@chakra-ui/react";
-import useDriverAvailability from "../hooks/useDriverAvailability"; // Import the custom hook
 
 interface Driver {
   driverId: number;
@@ -20,8 +19,8 @@ interface DriverCardProps {
 
 const DriverCard: React.FC<DriverCardProps> = ({ driver, isSelected, onSelect }) => {
   // Use the custom hook to check driver availability
-  const isAvailable = useDriverAvailability(driver.driverId);
 
+  const isAvailable = true;
   // Handle click event
   const handleClick = () => {
     if (isAvailable) {
@@ -39,7 +38,7 @@ const DriverCard: React.FC<DriverCardProps> = ({ driver, isSelected, onSelect })
       opacity={isAvailable ? 1 : 0.6} // Reduce opacity for unavailable drivers
       _hover={isAvailable && !isSelected ? { bg: "gray.200" } : undefined} // Disable hover for unavailable drivers
       onClick={handleClick}
-      cursor={isAvailable ? (isSelected ? "not-allowed" : "pointer") : "not-allowed"} // Disable cursor for unavailable drivers
+      cursor={isAvailable ? ("pointer") : "not-allowed"} // Disable cursor for unavailable drivers
     >
       <HStack justifyContent="space-between">
         <Text fontWeight="bold" color="gray.600">{driver.name}</Text>
@@ -47,10 +46,7 @@ const DriverCard: React.FC<DriverCardProps> = ({ driver, isSelected, onSelect })
           {isAvailable ? "Available" : "Unavailable"}
         </Badge>
       </HStack>
-      <Text mt="2" fontSize="sm" color="gray.600">License: {driver.licenseNumber}</Text>
-      <Text fontSize="sm" color="gray.600">Phone: {driver.phone}</Text>
       <Text fontSize="sm" color="gray.600" fontWeight="bold">Car Model: {driver.carModel || "N/A"}</Text>
-      <Text fontSize="sm" color="gray.600">Car License: {driver.carLicenseNumber || "N/A"}</Text>
     </Box>
   );
 };

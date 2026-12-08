@@ -27,7 +27,7 @@ import CheckMyRidesPopup from "./CheckMyRidesPopup";
 
 const NavBar = () => {
   const { user, logout } = useAuth();
-  const { bookings, fetchBookings, handleDelete, handleDownloadBill } = useBookings();
+  const { bookings, fetchBookings, handleDelete } = useBookings();
   const { isOpen, onOpen, onClose } = useDisclosure();
   const { isOpen: isDrawerOpen, onOpen: onDrawerOpen, onClose: onDrawerClose } = useDisclosure();
   const { isOpen: isLoginOpen, onOpen: onLoginOpen, onClose: onLoginClose } = useDisclosure();
@@ -94,7 +94,7 @@ const NavBar = () => {
           <>
             <IconButton
               aria-label="Menu"
-              icon={<FiMenu />}
+              icon={<>{FiMenu({})}</>}
               variant="outline"
               colorScheme={isScrolled ? "teal" : "gray"}
               onClick={onDrawerOpen}
@@ -119,19 +119,20 @@ const NavBar = () => {
                       variant="ghost"
                       colorScheme="teal"
                       onClick={() => {
+                        if (user?.role !== "CUSTOMER") { onLoginOpen(); return; }
                         onOpen();
-                        fetchBookings();
+                        void fetchBookings().catch(() => undefined);
                         onDrawerClose();
                       }}
                     >
                       Check My Rides
                     </Button>
                     <CheckMyRidesPopup
-                      isOpen={isOpen}
+                      isOpen={isOpen && user?.role === "CUSTOMER"}
                       onClose={onClose}
                       bookings={bookings}
                       onDelete={handleDelete}
-                      onDownloadBill={handleDownloadBill}
+                      onRefresh={fetchBookings}
                     />
                     {user ? (
                       <Button
@@ -172,8 +173,9 @@ const NavBar = () => {
               variant="ghost"
               color={isScrolled ? "white" : "teal.200"}
               onClick={() => {
+                if (user?.role !== "CUSTOMER") { onLoginOpen(); return; }
                 onOpen();
-                fetchBookings();
+                void fetchBookings().catch(() => undefined);
               }}
               position="relative"
             >
@@ -193,11 +195,11 @@ const NavBar = () => {
               )}
             </Button>
             <CheckMyRidesPopup
-              isOpen={isOpen}
+              isOpen={isOpen && user?.role === "CUSTOMER"}
               onClose={onClose}
               bookings={bookings}
               onDelete={handleDelete}
-              onDownloadBill={handleDownloadBill}
+              onRefresh={fetchBookings}
             />
             {user ? (
               <Button colorScheme="red" variant="solid" onClick={logout}>

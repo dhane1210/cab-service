@@ -18,11 +18,11 @@ import {
 import useBookings from "../../hooks/useBookings";
 
 const BookingRequests = () => {
-  const { bookings, fetchAllBookings, acceptBooking, handleDelete } = useBookings();
+  const { bookings, fetchAllBookings, acceptBooking } = useBookings();
   const toast = useToast();
 
   useEffect(() => {
-    fetchAllBookings(); // Fetch all bookings for admin
+    void fetchAllBookings().catch(() => undefined);
   }, [fetchAllBookings]);
 
   const handleAccept = async (bookingId: number) => {
@@ -37,25 +37,6 @@ const BookingRequests = () => {
     } catch (error) {
       toast({
         title: "Failed to accept booking.",
-        status: "error",
-        duration: 3000,
-        isClosable: true,
-      });
-    }
-  };
-
-  const handleDeleteBooking = async (bookingId: number) => {
-    try {
-      await handleDelete(bookingId);
-      toast({
-        title: "Booking deleted successfully.",
-        status: "success",
-        duration: 3000,
-        isClosable: true,
-      });
-    } catch (error) {
-      toast({
-        title: "Failed to delete booking.",
         status: "error",
         duration: 3000,
         isClosable: true,
@@ -93,19 +74,12 @@ const BookingRequests = () => {
                     <Button
                       colorScheme="green"
                       onClick={() => handleAccept(booking.bookingId)}
-                      isDisabled={booking.status === "Accepted"} // Disable if already accepted
+                      isDisabled={booking.status !== "PENDING"} // Disable if already accepted
                       size="sm"
                     >
                       Accept
                     </Button>
-                    <Button
-                      colorScheme="red"
-                      ml={2}
-                      onClick={() => handleDeleteBooking(booking.bookingId)}
-                      size="sm"
-                    >
-                      Delete
-                    </Button>
+
                   </Td>
                 </Tr>
               ))}

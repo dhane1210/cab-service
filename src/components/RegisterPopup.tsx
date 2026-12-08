@@ -13,6 +13,7 @@ import {
   Input,
   useToast,
 } from "@chakra-ui/react";
+import axios from "axios";
 import { useAuth } from "./AuthContext";
 
 interface RegisterPopupProps {
@@ -37,12 +38,20 @@ const RegisterPopup: React.FC<RegisterPopupProps> = ({ isOpen, onClose }) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (isLoading) return;
+    const username = formData.username.trim();
+    if (!username || !formData.password.trim() || new TextEncoder().encode(formData.password).length > 72) {
+      toast({ title: "Check your registration details",
+        description: "Enter a username and a password of at most 72 bytes.", status: "error" });
+      return;
+    }
     setIsLoading(true);
     try {
       // Register the user
       await register(
-        formData.username,
+        username,
         formData.password,
         formData.address,
         formData.phone,
@@ -57,11 +66,15 @@ const RegisterPopup: React.FC<RegisterPopupProps> = ({ isOpen, onClose }) => {
         isClosable: true,
       });
 
-      onClose(); // Close the modal after successful registration
-    } catch (error: any) {
-      const errorMessage =
-        error.response?.data?.message ||
-        "Something went wrong. Please try again.";
+      setFormData({ username: "", password: "", address: "", phone: "", nic: "" });
+      onClose();
+    } catch (error) {
+      const response = axios.isAxiosError(error) ? error.response : undefined;
+      const detail = typeof response?.data === "string" ? response.data : response?.data?.message;
+      const errorMessage = response?.status === 409 ? "This username is already in use. Try another username or sign in."
+        : response?.status === 400 ? detail || "Check the registration fields and try again."
+        : "The backend could not complete registration. Check that Docker Compose is running and BACKEND_URL points to its port.";
+
       toast({
         title: "Registration Failed",
         description: errorMessage,
@@ -77,7 +90,7 @@ const RegisterPopup: React.FC<RegisterPopupProps> = ({ isOpen, onClose }) => {
   return (
     <Modal isOpen={isOpen} onClose={onClose}>
       <ModalOverlay />
-      <ModalContent>
+      <ModalContent as="form" onSubmit={handleSubmit}>
         <ModalHeader>Register</ModalHeader>
         <ModalCloseButton />
         <ModalBody>
@@ -85,6 +98,8 @@ const RegisterPopup: React.FC<RegisterPopupProps> = ({ isOpen, onClose }) => {
             <FormLabel>Username</FormLabel>
             <Input
               name="username"
+              autoComplete="username"
+              maxLength={255}
               value={formData.username}
               onChange={handleChange}
             />
@@ -95,33 +110,34 @@ const RegisterPopup: React.FC<RegisterPopupProps> = ({ isOpen, onClose }) => {
             <Input
               type="password"
               name="password"
+              autoComplete="new-password"
               value={formData.password}
               onChange={handleChange}
             />
           </FormControl>
 
-          <FormControl isRequired mt={4}>
+          <FormControl mt={4}>
             <FormLabel>Address</FormLabel>
             <Input
-              name="address"
+              name="address" maxLength={255}
               value={formData.address}
               onChange={handleChange}
             />
           </FormControl>
 
-          <FormControl isRequired mt={4}>
+          <FormControl mt={4}>
             <FormLabel>Phone</FormLabel>
             <Input
-              name="phone"
+              name="phone" maxLength={255}
               value={formData.phone}
               onChange={handleChange}
             />
           </FormControl>
 
-          <FormControl isRequired mt={4}>
+          <FormControl mt={4}>
             <FormLabel>NIC</FormLabel>
             <Input
-              name="nic"
+              name="nic" maxLength={255}
               value={formData.nic}
               onChange={handleChange}
             />
@@ -131,7 +147,7 @@ const RegisterPopup: React.FC<RegisterPopupProps> = ({ isOpen, onClose }) => {
         <ModalFooter>
           <Button
             colorScheme="blue"
-            onClick={handleSubmit}
+            type="submit"
             isLoading={isLoading}
           >
             Register

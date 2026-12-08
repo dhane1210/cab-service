@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useCallback } from "react";
 import {
   Grid,
   GridItem,
@@ -8,115 +8,65 @@ import {
   useToast,
 } from "@chakra-ui/react";
 import Booking from "./Booking";
-import GoogleMaps from "./GoogleMaps";
+import RouteMap from "./RouteMap";
+import { apiMessage } from "../services/api";
 import DriverList from "./DriverList";
 import { useAuth } from "./AuthContext"; // Import useAuth to get the logged-in customer
-import { calculateFare, createBooking } from "../services/bookingService"; // Import booking functions
-import api from "../services/api"; // Import API service
-
-interface PriceConfig {
-  baseFare: number; // Base fare per km
-  discountRate: number; // Discount rate in percentage
-  taxRate: number; // Tax rate in percentage
-  waitingTimeCharge: number; // Charge per minute of waiting time
-}
+import { createBooking } from "../services/bookingService"; // Import booking functions
 
 function BookingGrid() {
   const [selectedDriver, setSelectedDriver] = useState<number | null>(null);
   const [startLocation, setStartLocation] = useState<string | null>(null);
   const [endLocation, setEndLocation] = useState<string | null>(null);
   const [distance, setDistance] = useState<number | null>(null);
-  const [priceConfig, setPriceConfig] = useState<PriceConfig | null>(null); // State to store price config
-  const { user } = useAuth(); // Get the logged-in customer from AuthContext
+  const [pickup, setPickup] = useState<{ latitude: number; longitude: number }>();
+  const [dropoff, setDropoff] = useState<{ latitude: number; longitude: number }>();
+  const [estimate, setEstimate] = useState<number>();
+  const [submitting, setSubmitting] = useState(false);
+  const { user } = useAuth();
   const toast = useToast();
 
-  // Fetch price config when the component mounts
-  useEffect(() => {
-    const fetchPriceConfig = async () => {
-      try {
-        const response = await api.get("/admin/price-config");
-        setPriceConfig(response.data);
-      } catch (error) {
-        toast({
-          title: "Failed to fetch price configuration",
-          description: "Please try again later.",
-          status: "error",
-          duration: 3000,
-          isClosable: true,
-        });
-      }
-    };
-
-    fetchPriceConfig();
-  }, [toast]);
+  const onLocationChange = useCallback((start: string, end: string, distance: number | null,
+    point?: { latitude: number; longitude: number }, destination?: { latitude: number; longitude: number }, fare?: number) => {
+    setStartLocation(start); setEndLocation(end); setDistance(distance); setPickup(point); setDropoff(destination); setEstimate(fare);
+  }, []);
 
   const handleBooking = async () => {
-    if (!selectedDriver || !startLocation || !endLocation || !distance || !user || !priceConfig) {
-      toast({
-        title: "Error",
-        description: "Please fill all the fields and select a driver.",
-        status: "error",
-        duration: 3000,
-        isClosable: true,
-      });
-      return;
+    if (submitting) return;
+    if (user?.role !== "CUSTOMER" || !selectedDriver || !startLocation?.trim() || !endLocation?.trim() ||
+        distance == null || !Number.isFinite(distance) || distance <= 0) {
+      toast({ title: "Sign in as a customer and complete the trip and driver selection.", status: "error" });
+      throw new Error("Incomplete booking");
     }
-
+    setSubmitting(true);
     try {
-      // Calculate fare using price config values
-      const baseFare = distance * priceConfig.baseFare;
-      const discount = baseFare * (priceConfig.discountRate / 100);
-      const taxes = baseFare * (priceConfig.taxRate / 100);
-      const totalAmount = baseFare - discount + taxes;
-
-      const bookingData = {
-        driverId: selectedDriver,
-        customerId: user.id,
-        startLocation,
-        endLocation,
-        distance,
-        fare: totalAmount, // Use the calculated total amount as fare
-      };
-
-      const response = await createBooking(bookingData); // Send booking request
-      toast({
-        title: "Booking Successful",
-        description: `Booking created successfully. Response: ${JSON.stringify(response)}`,
-        status: "success",
-        duration: 3000,
-        isClosable: true,
-      });
+      await createBooking({ driverId: selectedDriver, startLocation, endLocation, distance,
+        pickupLatitude: pickup?.latitude, pickupLongitude: pickup?.longitude, dropoffLatitude: dropoff?.latitude, dropoffLongitude: dropoff?.longitude });
+      toast({ title: "Booking requested", status: "success" });
     } catch (error) {
-      toast({
-        title: "Booking Failed",
-        description: "Something went wrong. Please try again.",
-        status: "error",
-        duration: 3000,
-        isClosable: true,
-      });
+      toast({ title: apiMessage(error, "Booking failed. Check your connection and try again."), status: "error" });
+      throw error;
+    } finally {
+      setSubmitting(false);
     }
   };
 
-  // Calculate fare, discount, taxes, and total amount dynamically
-  const baseFare = distance && priceConfig ? distance * priceConfig.baseFare : 0;
-  const discount = baseFare * (priceConfig?.discountRate || 0) / 100;
-  const taxes = baseFare * (priceConfig?.taxRate || 0) / 100;
-  const totalAmount = baseFare - discount + taxes;
-
   return (
     <Grid
-      templateColumns={{ base: "1fr", md: "1fr 1fr", lg: "1fr 1fr 2fr" }}
+      templateColumns={{ base: "minmax(0, 1fr)", lg: "minmax(0, 2fr) minmax(0, 1fr)" }}
+      templateAreas={{ base: '"route" "drivers" "summary"', lg: '"route drivers" "route summary"' }}
+      w="full" maxW="1400px" alignItems="start"
       gap={4}
       padding={5}
       background="rgba(255, 255, 255, 0)"
       marginTop={24}
     >
-      <GridItem>
+      <GridItem area="summary" minW={0}>
         <Box
           borderRadius="md"
           boxShadow="lg"
           padding={4}
-          bgGradient="linear(to-t, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.6))"
+          bg="whiteAlpha.950"
         >
           <Heading as="h3" size="lg" mb="5" textAlign="center" color="teal.700">
             Booking Summary
@@ -126,21 +76,18 @@ function BookingGrid() {
             startLocation={startLocation}
             endLocation={endLocation}
             distance={distance}
-            baseFare={baseFare} // Pass calculated base fare
-            discount={discount} // Pass calculated discount
-            taxes={taxes} // Pass calculated taxes
-            waitingTime={0} // Pass waiting time (if applicable)
+            estimatedFare={estimate}
             status={"Pending"}
             onBook={handleBooking} // Pass the booking handler
           />
         </Box>
       </GridItem>
 
-      <GridItem>
+      <GridItem area="drivers" minW={0}>
         <Box
           mx="auto"
           p="5"
-          bgGradient="linear(to-t, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.6))"
+          bg="whiteAlpha.950"
           borderRadius="lg"
         >
           <Heading as="h3" size="lg" mb="5" textAlign="center" color="teal.700">
@@ -150,22 +97,18 @@ function BookingGrid() {
         </Box>
       </GridItem>
 
-      <GridItem>
+      <GridItem area="route" minW={0}>
         <Box
           borderRadius="md"
           boxShadow="lg"
           padding={4}
-          bgGradient="linear(to-t, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.6))"
+          bg="whiteAlpha.950"
         >
           <Heading as="h3" size="lg" mb="5" textAlign="center" color="teal.700">
             Select the Destination
           </Heading>
-          <GoogleMaps
-            onLocationChange={(start, end, dist) => {
-              setStartLocation(start);
-              setEndLocation(end);
-              setDistance(parseFloat(dist)); // Convert distance to a number
-            }}
+          <RouteMap
+            onLocationChange={onLocationChange}
           />
         </Box>
       </GridItem>

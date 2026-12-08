@@ -1,3 +1,4 @@
+import { apiMessage } from "../services/api";
 import React, { useState } from "react";
 import {
   Button,
@@ -40,7 +41,7 @@ const LoginPopup: React.FC<LoginPopupProps> = ({ isOpen, onClose, onOpenRegister
 
   const handleLogin = async () => {
     try {
-      await login(credentials.username, credentials.password);
+      await login(credentials.username.trim(), credentials.password);
       toast({
         title: "Login Successful",
         description: `Welcome back!`,
@@ -49,19 +50,11 @@ const LoginPopup: React.FC<LoginPopupProps> = ({ isOpen, onClose, onOpenRegister
         isClosable: true,
       });
 
-      // Redirect to admin dashboard if the user is an admin
-      const user = JSON.parse(localStorage.getItem("user") || "{}");
-      if (user.role === "ADMIN") {
-        navigate("/admin");
-      } else {
-        navigate("/");
-      }
-
       onClose(); // Close the modal after successful login
-    } catch {
+    } catch (error) {
       toast({
         title: "Login Failed",
-        description: "Invalid credentials. Please try again.",
+        description: apiMessage(error, "Could not reach the backend. Check your connection and try again."),
         status: "error",
         duration: 3000,
         isClosable: true,
@@ -79,7 +72,7 @@ const LoginPopup: React.FC<LoginPopupProps> = ({ isOpen, onClose, onOpenRegister
           <FormControl isRequired>
             <FormLabel>Username</FormLabel>
             <Input
-              name="username"
+              name="username" autoComplete="username" maxLength={255}
               value={credentials.username}
               onChange={handleChange}
             />
@@ -89,7 +82,7 @@ const LoginPopup: React.FC<LoginPopupProps> = ({ isOpen, onClose, onOpenRegister
             <FormLabel>Password</FormLabel>
             <Input
               type="password"
-              name="password"
+              name="password" autoComplete="current-password"
               value={credentials.password}
               onChange={handleChange}
             />
