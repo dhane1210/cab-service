@@ -60,27 +60,25 @@ const Booking: React.FC<BookingProps> = ({
     }
   };
 
-  // Handle booking button click
   const handleBookingClick = () => {
     if (!user) {
-      // If the user is not logged in, show the login popup
       onLoginOpen();
-      toast({
-        title: "Login Required",
-        description: "You must be logged in to book a cab.",
-        status: "warning",
-        duration: 3000,
-        isClosable: true,
-      });
-    } else {
-      // If the user is logged in, open the booking confirmation popup
-      onOpen();
+      return;
     }
+    const error = user.role !== "CUSTOMER" ? "Sign in as a customer to request a ride."
+      : !startLocation?.trim() || !endLocation?.trim() ? "Choose a pickup and drop-off."
+      : distance == null || !Number.isFinite(distance) || distance <= 0 ? "Wait for a driving route or enter a valid distance."
+      : selectedDriver == null ? "Choose an available driver."
+      : null;
+    if (error) {
+      toast({ title: error, status: "warning" });
+      return;
+    }
+    onOpen();
   };
 
   return (
     <Box maxW="600px" mx="auto" p="6" borderWidth="1px" borderRadius="lg" boxShadow="lg" bg="white">
-      {/* Today's Discount Banner */}
       <Alert status="info" mb="4" borderRadius="md">
         <AlertIcon />
         Your final bill is calculated after the trip.

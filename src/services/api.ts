@@ -25,4 +25,13 @@ api.interceptors.response.use(response => response, error => {
   }
   return Promise.reject(error);
 });
+export function apiMessage(error: unknown, fallback: string) {
+  if (!axios.isAxiosError(error)) return fallback;
+  const status = error.response?.status;
+  const body = error.response?.data;
+  if (!status || status >= 500) return fallback;
+  if (typeof body === "string" && body.trim() && !body.trimStart().startsWith("<")) return body;
+  return body?.detail || body?.message || body?.error || fallback;
+}
+
 export default api;
